@@ -13,6 +13,8 @@ npm run dev
 
 Para validar o bundle de produção: `npm run build`. Gere os arquivos estáticos na pasta `dist/` com `npm run build`.
 
+O workflow `.github/workflows/deploy-pages.yml` publica a aplicação no GitHub Pages ao atualizar `main`. Após o primeiro deploy, acesse `https://lleonardo553.github.io/WORDSPLASH-/`. O repositório de código (`github.com/lleonardo553/WORDSPLASH-`) não é, por si só, a interface executável do app.
+
 ## Funcionalidades implementadas
 
 - Biblioteca local de documentos em IndexedDB: criar, abrir, renomear, duplicar e excluir; salvamento automático e manual.
