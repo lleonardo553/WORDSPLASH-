@@ -15,6 +15,15 @@ Para validar o bundle de produção: `npm run build`. Gere os arquivos estático
 
 O workflow `.github/workflows/deploy-pages.yml` publica a aplicação no GitHub Pages ao atualizar `main`. **Antes do primeiro deploy, habilite Pages uma vez** em `Settings → Pages → Build and deployment → Source: GitHub Actions` (a autorização GitHub disponível nesta sessão não permite alterar essa configuração administrativa). Em seguida, execute `Deploy WordSpLash to GitHub Pages` em `Actions → Run workflow`. Após o workflow concluir com sucesso, acesse `https://lleonardo553.github.io/WORDSPLASH-/`. O repositório de código (`github.com/lleonardo553/WORDSPLASH-`) não é, por si só, a interface executável do app.
 
+## Tutorial rápido
+
+1. Na tela inicial, toque em **Novo documento** ou **Abrir arquivo**. A lista **Recentes** permite abrir, renomear, duplicar e excluir arquivos locais.
+2. Toque na folha branca para escrever. Selecione um trecho e use a barra superior para mudar fonte, tamanho, estilo, alinhamento, listas e cores. No celular, deslize a barra horizontalmente para encontrar mais ferramentas.
+3. Use ☺ e Ω para emoji e símbolos; ▦ para tabela; ▧ para imagem; ↵ para quebra de página; e a lupa para localizar/substituir.
+4. As alterações são salvas automaticamente no dispositivo. O ponto ao lado do status fica laranja enquanto há alterações pendentes. `Ctrl+S` salva manualmente; voltar à tela inicial também salva.
+5. No menu `•••`, exporte DOCX/HTML/texto ou abra a impressão/PDF do navegador. DOC legado não é suportado.
+6. `?` abre o tutorial dentro do app. Atalhos: `Ctrl+B/I/U`, `Ctrl+Z/Y`, `Ctrl+F`, `Ctrl+S` e `Ctrl+P`.
+
 ## Funcionalidades implementadas
 
 - Biblioteca local de documentos em IndexedDB: criar, abrir, renomear, duplicar e excluir; salvamento automático e manual.
