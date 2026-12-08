@@ -10,7 +10,7 @@ const DB_VERSION = 2;
 const STORE = 'documents';
 const FONT_STORE = 'fonts';
 const SETTINGS_KEY = 'wordsplash-settings';
-const state = { db: null, current: null, dirty: false, saveTimer: null, savedRange: null, zoom: 100, toastTimer: null, findCursor: 0, settings: { theme: 'light', uiScale: '100', autosave: 'on' } };
+const state = { db: null, dbPromise: null, memoryDocs: new Map(), memoryFonts: new Map(), current: null, dirty: false, saveTimer: null, savedRange: null, zoom: 100, toastTimer: null, findCursor: 0, settings: { theme: 'light', uiScale: '100', autosave: 'on' } };
 const homeView = $('#homeView'), editorView = $('#editorView'), editor = $('#editor'), paper = $('#paper');
 
 function openDatabase() {
@@ -22,7 +22,8 @@ function openDatabase() {
       if (!db.objectStoreNames.contains(FONT_STORE)) db.createObjectStore(FONT_STORE, { keyPath: 'family' });
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error || new Error('IndexedDB indisponível'));
+    request.onblocked = () => reject(new Error('IndexedDB bloqueado por outra aba'));
   });
 }
 function storeRequest(mode, operation, storeName = STORE) {
@@ -32,21 +33,25 @@ function storeRequest(mode, operation, storeName = STORE) {
     request.onerror = () => reject(request.error);
   });
 }
-const getAllDocuments = () => storeRequest('readonly', store => store.getAll());
-const getDocument = id => storeRequest('readonly', store => store.get(id));
-const putDocument = doc => storeRequest('readwrite', store => store.put(doc));
-const deleteDocument = id => storeRequest('readwrite', store => store.delete(id));
-const getAllFonts = () => storeRequest('readonly', store => store.getAll(), FONT_STORE);
-const putFont = font => storeRequest('readwrite', store => store.put(font), FONT_STORE);
+const getAllDocuments = () => state.db ? storeRequest('readonly', store => store.getAll()) : Promise.resolve([...state.memoryDocs.values()]);
+const getDocument = id => state.db ? storeRequest('readonly', store => store.get(id)) : Promise.resolve(state.memoryDocs.get(id));
+const putDocument = doc => state.db ? storeRequest('readwrite', store => store.put(doc)) : Promise.resolve(state.memoryDocs.set(doc.id, JSON.parse(JSON.stringify(doc))));
+const deleteDocument = id => state.db ? storeRequest('readwrite', store => store.delete(id)) : Promise.resolve(state.memoryDocs.delete(id));
+const getAllFonts = () => state.db ? storeRequest('readonly', store => store.getAll(), FONT_STORE) : Promise.resolve([...state.memoryFonts.values()]);
+const putFont = font => state.db ? storeRequest('readwrite', store => store.put(font), FONT_STORE) : Promise.resolve(state.memoryFonts.set(font.family, font));
 function loadSettings() {
   try { state.settings = { ...state.settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { /* Ignore malformed preference data. */ }
   document.body.classList.toggle('dark', state.settings.theme === 'dark');
   document.documentElement.style.fontSize = `${state.settings.uiScale || 100}%`;
 }
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); }
+function makeId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `doc-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
 function newDocument(name = 'Documento sem título') {
   const now = new Date().toISOString();
-  return { id: crypto.randomUUID(), name, content: '', header: '', footer: '', settings: { orientation: 'portrait', margins: 25.4, pageSize: 'A4', pageNumbers: false }, createdAt: now, updatedAt: now };
+  return { id: makeId(), name, content: '', header: '', footer: '', settings: { orientation: 'portrait', margins: 25.4, pageSize: 'A4', pageNumbers: false }, createdAt: now, updatedAt: now };
 }
 function showHome() { editorView.hidden = true; homeView.hidden = false; $('#floatingMenu').hidden = true; renderRecent(); }
 async function renderRecent() {
@@ -78,7 +83,10 @@ async function renderRecent() {
 function formatDate(value) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
 function wordCount(text) { return (text.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim().match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) || []).length; }
 function plainText(html) { const node = document.createElement('div'); node.innerHTML = html || ''; return node.innerText || node.textContent || ''; }
-async function createAndOpen() { const doc = newDocument(); await putDocument(doc); await openDocument(doc.id); }
+async function createAndOpen() {
+  try { if (state.dbPromise) await state.dbPromise.catch(() => {}); const doc = newDocument(); await putDocument(doc); await openDocument(doc.id); }
+  catch (error) { console.error('Falha ao criar documento:', error); toast('Não foi possível criar o documento. Tente recarregar a página.'); }
+}
 async function openDocument(id) {
   await saveCurrent(); const doc = await getDocument(id); if (!doc) return;
   state.current = doc; state.dirty = false; state.savedRange = null;
@@ -348,9 +356,13 @@ function bindEvents() {
 }
 async function init() {
   loadSettings();
-  try { state.db = await openDatabase(); } catch (error) { console.error(error); toast('O armazenamento local não está disponível.'); }
-  if (!state.db) return;
-  bindEvents(); await restoreFonts(); renderRecent();
+  bindEvents();
+  state.dbPromise = openDatabase();
+  try { state.db = await state.dbPromise; }
+  catch (error) { console.error('IndexedDB indisponível; usando modo temporário:', error); toast('Armazenamento permanente indisponível. Os documentos só ficam nesta sessão.'); }
+  finally { state.dbPromise = null; }
+  try { await restoreFonts(); } catch (error) { console.warn('Não foi possível restaurar fontes:', error); }
+  try { await renderRecent(); } catch (error) { console.error('Não foi possível carregar documentos recentes:', error); toast('Não foi possível carregar a biblioteca de documentos.'); }
   if (window.WordSpLashAndroid?.onReady) window.WordSpLashAndroid.onReady();
 }
 init();
