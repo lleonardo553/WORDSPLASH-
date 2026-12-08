@@ -10,7 +10,7 @@ const DB_VERSION = 2;
 const STORE = 'documents';
 const FONT_STORE = 'fonts';
 const SETTINGS_KEY = 'wordsplash-settings';
-const state = { db: null, dbPromise: null, memoryDocs: new Map(), memoryFonts: new Map(), current: null, dirty: false, saveTimer: null, savedRange: null, zoom: 100, toastTimer: null, findCursor: 0, settings: { theme: 'light', uiScale: '100', autosave: 'on' } };
+const state = { db: null, dbPromise: null, memoryDocs: new Map(), memoryFonts: new Map(), current: null, dirty: false, saveTimer: null, savedRange: null, zoom: 100, zoomMode: 'fit', toastTimer: null, findCursor: 0, settings: { theme: 'light', uiScale: '100', autosave: 'on' } };
 const homeView = $('#homeView'), editorView = $('#editorView'), editor = $('#editor'), paper = $('#paper');
 
 function openDatabase() {
@@ -266,7 +266,7 @@ function printDocument() {
 }
 function pageSettingsDialog() {
   const settings = state.current.settings || {};
-  showDialog('Configuração da página', `<div class="dialog-grid"><div class="dialog-field"><label for="orientationSelect">Orientação</label><select id="orientationSelect"><option value="portrait" ${settings.orientation !== 'landscape' ? 'selected' : ''}>Retrato</option><option value="landscape" ${settings.orientation === 'landscape' ? 'selected' : ''}>Paisagem</option></select></div><div class="dialog-field"><label for="pageSizeSelect">Papel</label><select id="pageSizeSelect"><option>A4</option><option disabled>Outros tamanhos (em breve)</option></select></div></div><div class="dialog-field"><label for="marginInput">Margens (mm)</label><input id="marginInput" type="number" min="10" max="50" step="1" value="${settings.margins || 25.4}"></div><div class="dialog-note">Cabeçalho e rodapé: clique nas áreas superiores/inferiores da folha. A numeração automática e a paginação dinâmica dependem do motor de impressão do navegador.</div>`, [{ label: 'Cancelar', className: 'btn-secondary' }, { label: 'Aplicar', className: 'btn-primary', action: () => { state.current.settings = { ...state.current.settings, orientation: $('#orientationSelect').value, margins: Number($('#marginInput').value) || 25.4, pageSize: 'A4' }; applyPageSettings(state.current.settings); setDirty(); updateCounts(); } }]);
+  showDialog('Configuração da página', `<div class="dialog-grid"><div class="dialog-field"><label for="orientationSelect">Orientação</label><select id="orientationSelect"><option value="portrait" ${settings.orientation !== 'landscape' ? 'selected' : ''}>Retrato</option><option value="landscape" ${settings.orientation === 'landscape' ? 'selected' : ''}>Paisagem</option></select></div><div class="dialog-field"><label for="pageSizeSelect">Papel</label><select id="pageSizeSelect"><option>A4</option><option disabled>Outros tamanhos (em breve)</option></select></div></div><div class="dialog-field"><label for="marginInput">Margens (mm)</label><input id="marginInput" type="number" min="10" max="50" step="1" value="${settings.margins || 25.4}"></div><div class="dialog-note">Cabeçalho e rodapé: clique nas áreas superiores/inferiores da folha. A numeração automática e a paginação dinâmica dependem do motor de impressão do navegador.</div>`, [{ label: 'Cancelar', className: 'btn-secondary' }, { label: 'Aplicar', className: 'btn-primary', action: () => { state.current.settings = { ...state.current.settings, orientation: $('#orientationSelect').value, margins: Number($('#marginInput').value) || 25.4, pageSize: 'A4' }; applyPageSettings(state.current.settings); if (state.zoomMode === 'fit') fitZoom(); setDirty(); updateCounts(); } }]);
 }
 function showSettings() {
   showDialog('Configurações', `<div class="setting-row"><span>Tema do aplicativo</span><select id="themeSetting"><option value="light" ${state.settings.theme === 'light' ? 'selected' : ''}>Claro</option><option value="dark" ${state.settings.theme === 'dark' ? 'selected' : ''}>Escuro</option></select></div><div class="setting-row"><span>Tamanho da interface</span><select id="scaleSetting"><option value="90">Compacto</option><option value="100">Padrão</option><option value="110">Ampliado</option><option value="120">Extra grande</option></select></div><div class="setting-row"><span>Salvamento automático</span><select id="autosaveSetting"><option value="on">Ativado</option><option value="off">Desativado</option></select></div><div class="preview-box"><strong>Armazenamento local</strong><p class="dialog-note">Os documentos ficam guardados no IndexedDB deste dispositivo e navegador. Limpar os dados do navegador pode removê-los; exporte cópias importantes.</p></div>`, [{ label: 'Fechar', className: 'btn-secondary' }, { label: 'Salvar preferências', className: 'btn-primary', action: () => { state.settings = { ...state.settings, theme: $('#themeSetting').value, uiScale: $('#scaleSetting').value, autosave: $('#autosaveSetting').value }; saveSettings(); loadSettings(); } }]);
@@ -295,8 +295,22 @@ function openTutorial() {
   renderTutorialStep(0);
   if (!$('#appDialog').open) $('#appDialog').showModal();
 }
-function setZoom(value) { state.zoom = Math.max(35, Math.min(130, value)); const scale = state.zoom / 100; paper.style.transform = `scale(${scale})`; paper.style.marginBottom = `${paper.offsetHeight * (scale - 1)}px`; paper.style.marginRight = `${paper.offsetWidth * (scale - 1)}px`; $('#zoomLabel').textContent = `${state.zoom}%`; }
-function fitZoom() { const available = $('#paperStage').clientWidth - 28; setZoom(Math.min(100, Math.floor(available / (paper.offsetWidth || 794) * 100))); }
+function setZoom(value, manual = true) {
+  if (manual) state.zoomMode = 'manual';
+  state.zoom = Math.max(25, Math.min(130, value));
+  const scale = state.zoom / 100;
+  paper.style.transform = `scale(${scale})`;
+  paper.style.marginBottom = `${paper.offsetHeight * (scale - 1)}px`;
+  paper.style.marginRight = `${paper.offsetWidth * (scale - 1)}px`;
+  $('#zoomLabel').textContent = `${state.zoom}%`;
+}
+function fitZoom() {
+  state.zoomMode = 'fit';
+  const stage = $('#paperStage');
+  const available = Math.max(200, stage.clientWidth - 44);
+  const width = paper.offsetWidth || (state.current?.settings?.orientation === 'landscape' ? 1123 : 794);
+  setZoom(Math.min(100, Math.floor(available / width * 100)), false);
+}
 function openFind() { $('#findBar').hidden = false; $('#findText').focus(); }
 function findNext() {
   const term = $('#findText').value; if (!term) return;
@@ -367,7 +381,8 @@ function bindEvents() {
   $('#printBtn').addEventListener('click', printDialog); $('#layoutBtn').addEventListener('click', pageSettingsDialog); $('#zoomOut').addEventListener('click', () => setZoom(state.zoom - 10)); $('#zoomIn').addEventListener('click', () => setZoom(state.zoom + 10)); $('#zoomFit').addEventListener('click', fitZoom);
   $$('.ribbon-tab').forEach(button => button.addEventListener('click', () => { $$('.ribbon-tab').forEach(tab => tab.classList.remove('active')); button.classList.add('active'); if (button.textContent === 'Inserir') { $('#tableBtn').scrollIntoView({ inline: 'center', block: 'nearest' }); } else if (button.textContent === 'Layout') pageSettingsDialog(); else if (button.textContent === 'Revisão') openFind(); }));
   document.addEventListener('click', () => { $$('.doc-menu').forEach(menu => menu.hidden = true); if (!$('#floatingMenu').hidden) $('#floatingMenu').hidden = true; });
-  window.addEventListener('resize', () => { if (!editorView.hidden && state.zoom < 100) fitZoom(); });
+  window.addEventListener('resize', () => { if (!editorView.hidden && state.zoomMode === 'fit') fitZoom(); });
+  if ('ResizeObserver' in window) new ResizeObserver(() => { if (!editorView.hidden && state.zoomMode === 'fit') fitZoom(); }).observe($('#paperStage'));
   window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
   document.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey) {
