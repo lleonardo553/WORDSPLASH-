@@ -1,0 +1,20 @@
+{
+  "name": "wordsplash",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WordSpLash 1.0 — editor de textos web para Android",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "docx": "^9.5.1",
+    "mammoth": "^1.9.1"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}
