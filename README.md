@@ -1,1 +1,41 @@
-# WORDSPLASH-
+# WordSpLash 1.0
+
+Editor de texto responsivo em HTML, CSS e JavaScript, preparado para navegadores móveis e WebView Android.
+
+## Executar
+
+Requer Node.js 20 ou superior.
+
+```bash
+npm install
+npm run dev
+```
+
+Para validar o bundle de produção: `npm run build`. Gere os arquivos estáticos na pasta `dist/` com `npm run build`.
+
+## Funcionalidades implementadas
+
+- Biblioteca local de documentos em IndexedDB: criar, abrir, renomear, duplicar e excluir; salvamento automático e manual.
+- Editor `contenteditable`, formatação, listas, alinhamento, cores, fontes, desfazer/refazer, localizar/substituir, emojis, símbolos, tabelas, imagens, cabeçalho/rodapé, quebra manual, zoom, contagem de palavras e caracteres.
+- Fontes TTF/OTF carregadas pela FontFace API e guardadas localmente no navegador.
+- Importação DOCX com Mammoth; exportação DOCX com `docx`; exportação de HTML e texto; impressão/PDF pelo mecanismo de impressão do navegador.
+- Tema claro/escuro, tamanho da interface, preferências de salvamento, atalhos e compartilhamento via Web Share API quando disponível.
+
+## Formatos e limites reais
+
+- **DOCX:** a importação transforma o conteúdo para HTML semântico; recursos OOXML avançados podem não ser preservados integralmente. Exportação converte os parágrafos, formatação inline simples e tabelas. Valide documentos complexos no Word/LibreOffice.
+- **PDF:** use “Exportar → PDF” ou “Imprimir”; o destino “Salvar como PDF”, seleção de impressora, cópias e páginas depende do navegador/serviço de impressão do Android.
+- **DOC legado:** não é lido nem escrito pelo app. A extensão DOC não é um HTML disfarçado; converta-o para DOCX em um editor compatível antes de importar.
+- Impressoras USB, Bluetooth ou Wi‑Fi precisam estar instaladas no sistema. A WebView não oferece controle universal de protocolos ou drivers.
+- Os documentos e fontes são locais ao perfil do navegador. Exporte cópias antes de limpar os dados do app/navegador.
+
+## Integração Android nativa opcional
+
+A tela detecta a ponte `window.WordSpLashAndroid.printDocument(json)` quando uma aplicação hospedeira a fornece. Para integração robusta, configure um projeto Android com `WebView`, `WebView.setWebChromeClient`, `WebViewAssetLoader`, serviço Android `PrintManager` (`WebView.createPrintDocumentAdapter`) e um `@JavascriptInterface` restrito ao conteúdo local do app. Implemente também o compartilhamento com `ACTION_SEND` / `FileProvider` e permissões de arquivo/SAF. Não exponha uma ponte JavaScript a origens remotas nem presuma suporte a uma impressora específica.
+
+## Organização principal
+
+- `index.html`: estrutura da aplicação e dos diálogos.
+- `style.css`: interface responsiva e regras de impressão.
+- `script.js`: editor, armazenamento, importação/exportação e integrações Web.
+- `package.json` / `package-lock.json`: bibliotecas de DOCX e ferramenta de build.
