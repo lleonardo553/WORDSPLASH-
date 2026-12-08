@@ -79,3 +79,30 @@ body.dark .paper-stage:focus-within .paper{box-shadow:0 10px 35px rgba(0,0,0,.48
 /* Minimalist surface treatment */
 .topbar{backdrop-filter:blur(12px)}.brand-mark{box-shadow:none;border-radius:11px}.create-card,.open-card{border-radius:12px;box-shadow:none}.create-card{background:#6554c7;border-color:#6554c7}.create-card:hover,.open-card:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(45,42,80,.08)}.doc-row{border-radius:11px;box-shadow:none}.doc-icon{border-radius:9px}.art-star,.art-orbit{opacity:.55}.empty-state{border-radius:12px}.app-dialog{border-radius:14px}.tool-btn,.header-icon{border-radius:7px}.paper{box-shadow:0 3px 12px rgba(27,32,50,.1)}
 body.dark .create-card{background:#7058d8;border-color:#7058d8}
+
+/* Documento ilustrativo é decorativo: não é link, botão nem arquivo para baixar. */
+.welcome-art{pointer-events:none!important;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:none;cursor:default}
+.welcome-art *{pointer-events:none!important;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.art-sheet{background:#fff;border:1px solid #edf1f8;box-shadow:0 12px 28px rgba(18,48,89,.12)}
+.art-sheet b{color:#174a8b}
+.art-sheet span{background:#e2eaf5}
+.art-sheet span:nth-child(2){background:#d8e4f3}
+.art-orbit{border-color:#a9c2e2}
+.art-star{color:#4c83c3}
+.brand-mark,.create-card{background:#185abd;border-color:#185abd}
+.brand-accent,.welcome-row h1 em,.eyebrow,.text-btn,.home-footer b{color:#174a8b}
+.eyebrow-dot{background:#2c69b5}
+.open-icon,.doc-icon{background:#eaf1fa;color:#174a8b}
+.ribbon-tab.active,.text-btn,.statusbar button{color:#185abd}
+.ribbon-tab.active:after{background:#185abd}
+.tool-btn:hover,.tool-btn.active,.header-icon:hover{background:#eaf1fa;color:#174a8b}
+button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#6c96cf}
+body.dark .brand-mark,body.dark .create-card{background:#286bc1;border-color:#286bc1}
+body.dark .brand-accent,body.dark .welcome-row h1 em,body.dark .eyebrow,body.dark .text-btn,body.dark .home-footer b,body.dark .ribbon-tab.active,body.dark .statusbar button{color:#9fc6ff}
+body.dark .eyebrow-dot{background:#8cbaff}
+body.dark .open-icon,body.dark .doc-icon{background:#253750;color:#a8ccff}
+body.dark .ribbon-tab.active:after{background:#8cbaff}
+body.dark .tool-btn:hover,body.dark .tool-btn.active,body.dark .header-icon:hover{background:#263951;color:#b5d3ff}
+body.dark button:focus-visible,body.dark input:focus-visible,body.dark select:focus-visible{outline-color:#86b6f5}
+@media(max-width:700px){.welcome-row{min-height:178px;gap:0}.welcome-row>div:first-child{position:relative;z-index:1;min-width:0;flex:1}.welcome-row h1{max-width:100%;font-size:clamp(25px,6.5vw,31px)}.welcome-row p{max-width:100%}.welcome-art{display:block;width:118px;height:140px;flex:0 0 118px;transform:scale(.56);transform-origin:center right;margin:0 -12px 0 -4px;opacity:.84}}
+@media(max-width:390px){.welcome-row{min-height:164px}.welcome-row>div:first-child{flex-basis:0}.welcome-row h1{font-size:25px;max-width:225px}.welcome-row p{max-width:220px}.welcome-art{width:105px;flex-basis:105px;transform:scale(.48);margin-right:-12px;opacity:.72}}
