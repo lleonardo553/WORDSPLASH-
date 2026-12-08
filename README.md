@@ -13,7 +13,7 @@ npm run dev
 
 Para validar o bundle de produção: `npm run build`. Gere os arquivos estáticos na pasta `dist/` com `npm run build`.
 
-O workflow `.github/workflows/deploy-pages.yml` publica a aplicação no GitHub Pages ao atualizar `main`. Após o primeiro deploy, acesse `https://lleonardo553.github.io/WORDSPLASH-/`. O repositório de código (`github.com/lleonardo553/WORDSPLASH-`) não é, por si só, a interface executável do app.
+O workflow `.github/workflows/deploy-pages.yml` publica a aplicação no GitHub Pages ao atualizar `main`. **Antes do primeiro deploy, habilite Pages uma vez** em `Settings → Pages → Build and deployment → Source: GitHub Actions` (a autorização GitHub disponível nesta sessão não permite alterar essa configuração administrativa). Em seguida, execute `Deploy WordSpLash to GitHub Pages` em `Actions → Run workflow`. Após o workflow concluir com sucesso, acesse `https://lleonardo553.github.io/WORDSPLASH-/`. O repositório de código (`github.com/lleonardo553/WORDSPLASH-`) não é, por si só, a interface executável do app.
 
 ## Funcionalidades implementadas
 
