@@ -44,7 +44,10 @@ function loadSettings() {
   document.body.classList.toggle('dark', state.settings.theme === 'dark');
   document.documentElement.style.fontSize = `${state.settings.uiScale || 100}%`;
 }
-function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); }
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); }
+  catch (error) { console.warn('Preferências não puderam ser gravadas:', error); toast('O navegador bloqueou o salvamento das preferências.'); }
+}
 function makeId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return `doc-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
@@ -142,7 +145,7 @@ function execute(command, value = null) { restoreSelection(); document.execComma
 function setFontSize(size) {
   restoreSelection(); document.execCommand('fontSize', false, '7');
   $$('font[size="7"]', editor).forEach(node => { const span = document.createElement('span'); span.style.fontSize = `${size}pt`; span.innerHTML = node.innerHTML; node.replaceWith(span); });
-  rememberSelection(); setDirty();
+  rememberSelection(); setDirty(); updateCounts();
 }
 function setFontFamily(font) { execute('fontName', font); }
 function insertHtml(html) { restoreSelection(); document.execCommand('insertHTML', false, html); rememberSelection(); setDirty(); updateCounts(); }
@@ -166,6 +169,7 @@ function menuAction(action) {
   if (action === 'page') return pageSettingsDialog();
   if (action === 'print') return printDialog();
   if (action === 'about') return aboutDialog();
+  if (action === 'tutorial') return openTutorial();
   if (action === 'share') return shareDocument();
   if (action === 'undo') execute('undo');
   if (action === 'redo') execute('redo');
@@ -269,6 +273,28 @@ function showSettings() {
   $('#scaleSetting').value = state.settings.uiScale || '100'; $('#autosaveSetting').value = state.settings.autosave || 'on';
 }
 function aboutDialog() { showDialog('Sobre o WordSpLash', `<p><strong>WordSpLash 1.0</strong></p><p>Desenvolvedor: Leonardo Marcelino | IA.</p><p class="dialog-note">Editor web preparado para uso em smartphones e WebView Android. Alguns recursos de sistema, como impressão e compartilhamento, dependem do navegador ou de uma ponte nativa configurada.</p>`, [{ label: 'Fechar', className: 'btn-primary' }]); }
+const tutorialSteps = [
+  { title: 'Sua biblioteca de documentos', icon: '▤', text: 'Na tela inicial, toque em <strong>Novo documento</strong> para começar ou em <strong>Abrir arquivo</strong> para importar DOCX, HTML ou texto. Os documentos recentes ficam listados nesta tela.' },
+  { title: 'Escreva e formate', icon: '✎', text: 'Toque na página branca para digitar. Selecione um trecho e use a faixa superior para escolher fonte, tamanho, negrito, itálico, alinhamento, listas, cores e espaçamento. No celular, deslize a faixa de ferramentas para ver os outros comandos.' },
+  { title: 'Insira conteúdo e revise', icon: '＋', text: 'Use os ícones ☺, Ω, ▦ e ▧ para adicionar emoji, símbolos, tabelas e imagens. O ícone ↵ adiciona uma quebra de página. A lupa localiza e substitui palavras; o menu Revisão também abre essa ferramenta.' },
+  { title: 'Salve e organize', icon: '▣', text: 'O salvamento automático grava alterações neste navegador. O ponto verde indica que está salvo; laranja indica alterações pendentes. Ctrl+S salva manualmente. Volte à biblioteca para renomear, duplicar ou excluir documentos.' },
+  { title: 'Exporte ou imprima', icon: '⇧', text: 'No menu •••, escolha Exportar para DOCX, HTML ou texto, ou use PDF via impressão do navegador. DOC legado não é suportado. Impressora, páginas e cópias dependem do serviço de impressão do Android ou do navegador.' },
+  { title: 'Atalhos e preferências', icon: '⌘', text: 'Com teclado físico: Ctrl+B/I/U formata; Ctrl+Z/Y desfaz/refaz; Ctrl+F localiza; Ctrl+S salva; Ctrl+P imprime. Use Configurações para tema, tamanho da interface e salvamento automático. Os arquivos ficam no armazenamento local do navegador.' }
+];
+function renderTutorialStep(index) {
+  const step = tutorialSteps[index];
+  $('#dialogKicker').textContent = `TUTORIAL · ${index + 1} DE ${tutorialSteps.length}`;
+  $('#dialogTitle').textContent = step.title;
+  $('#dialogBody').innerHTML = `<div class="tutorial-step"><div class="tutorial-icon">${step.icon}</div><div class="tutorial-progress">${tutorialSteps.map((_, i) => `<span class="${i === index ? 'current' : ''}"></span>`).join('')}</div><p>${step.text}</p></div>`;
+  const actions = $('#dialogActions'); actions.replaceChildren();
+  if (index > 0) { const previous = document.createElement('button'); previous.textContent = 'Anterior'; previous.className = 'btn-secondary'; previous.addEventListener('click', () => renderTutorialStep(index - 1)); actions.append(previous); }
+  if (index < tutorialSteps.length - 1) { const next = document.createElement('button'); next.textContent = 'Próximo'; next.className = 'btn-primary'; next.addEventListener('click', () => renderTutorialStep(index + 1)); actions.append(next); }
+  else { const finish = document.createElement('button'); finish.textContent = 'Começar a escrever'; finish.className = 'btn-primary'; finish.addEventListener('click', () => $('#appDialog').close()); actions.append(finish); }
+}
+function openTutorial() {
+  renderTutorialStep(0);
+  if (!$('#appDialog').open) $('#appDialog').showModal();
+}
 function setZoom(value) { state.zoom = Math.max(35, Math.min(130, value)); const scale = state.zoom / 100; paper.style.transform = `scale(${scale})`; paper.style.marginBottom = `${paper.offsetHeight * (scale - 1)}px`; paper.style.marginRight = `${paper.offsetWidth * (scale - 1)}px`; $('#zoomLabel').textContent = `${state.zoom}%`; }
 function fitZoom() { const available = $('#paperStage').clientWidth - 28; setZoom(Math.min(100, Math.floor(available / (paper.offsetWidth || 794) * 100))); }
 function openFind() { $('#findBar').hidden = false; $('#findText').focus(); }
@@ -321,10 +347,10 @@ function bindEvents() {
   $('#backBtn').addEventListener('click', async () => { await saveCurrent(); showHome(); }); $('#saveBtn').addEventListener('click', () => saveCurrent(true));
   $('#docName').addEventListener('input', () => { setDirty(); }); $('#shareBtn').addEventListener('click', shareDocument);
   $('#moreBtn').addEventListener('click', event => { const menu = $('#floatingMenu'); menu.hidden = !menu.hidden; event.stopPropagation(); });
-  $('#floatingMenu').innerHTML = '<button data-action="export">⇩　Exportar documento…</button><button data-action="print">⎙　Imprimir…</button><button data-action="page">▣　Configurar página…</button><button data-action="undo">↶　Desfazer</button><button data-action="redo">↷　Refazer</button><button data-action="selectAll">▣　Selecionar tudo</button><button data-action="about">ⓘ　Sobre WordSpLash</button>';
+  $('#floatingMenu').innerHTML = '<button data-action="export">⇩　Exportar documento…</button><button data-action="print">⎙　Imprimir…</button><button data-action="page">▣　Configurar página…</button><button data-action="undo">↶　Desfazer</button><button data-action="redo">↷　Refazer</button><button data-action="selectAll">▣　Selecionar tudo</button><button data-action="tutorial">?　Tutorial de uso</button><button data-action="about">ⓘ　Sobre WordSpLash</button>';
   $$('#floatingMenu button').forEach(button => button.addEventListener('click', () => menuAction(button.dataset.action)));
   $('#settingsBtn').addEventListener('click', showSettings); $('#themeToggle').addEventListener('click', () => { state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; saveSettings(); loadSettings(); });
-  $('#aboutBtn').addEventListener('click', aboutDialog); $('#dialogClose').addEventListener('click', () => $('#appDialog').close()); $('#appDialog').addEventListener('click', event => { if (event.target === $('#appDialog')) $('#appDialog').close(); });
+  $('#aboutBtn').addEventListener('click', aboutDialog); $('#tutorialBtn').addEventListener('click', openTutorial); $('#dialogClose').addEventListener('click', () => $('#appDialog').close()); $('#appDialog').addEventListener('click', event => { if (event.target === $('#appDialog')) $('#appDialog').close(); });
   editor.addEventListener('input', () => { setDirty(); updateCounts(); }); $('#pageHeader').addEventListener('input', setDirty); $('#pageFooter').addEventListener('input', setDirty);
   [editor, $('#pageHeader'), $('#pageFooter')].forEach(node => node.addEventListener('keyup', rememberSelection)); document.addEventListener('selectionchange', rememberSelection);
   $$('.tool-btn[data-command]').forEach(button => button.addEventListener('mousedown', event => event.preventDefault()));
