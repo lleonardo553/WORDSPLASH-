@@ -47,4 +47,16 @@ test('home, create, edit commands, tutorial, theme, and navigation respond', asy
 
   document.querySelector('#themeToggle').dispatchEvent(new window.Event('click', { bubbles: true }));
   assert.equal(document.body.classList.contains('dark'), true, 'theme button toggles dark mode');
+
+  document.querySelector('.template-card[data-template="letter"]').dispatchEvent(new window.Event('click', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(document.querySelector('#docName').value, 'Carta', 'template button creates the chosen example');
+  const untouchedExport = context.buildHtmlExport();
+  assert.equal(untouchedExport.includes('[Seu nome e contato]'), false, 'unchanged template hints are excluded from export');
+  const firstHint = document.querySelector('#editor [data-template-placeholder]');
+  firstHint.textContent = 'Leonardo Marcelino';
+  document.querySelector('#editor').dispatchEvent(new window.Event('input', { bubbles: true }));
+  const editedExport = context.buildHtmlExport();
+  assert.equal(editedExport.includes('Leonardo Marcelino'), true, 'edited template text is retained in export');
+  assert.equal(editedExport.includes('[Seu nome e contato]'), false, 'other unchanged template hints remain excluded');
 });

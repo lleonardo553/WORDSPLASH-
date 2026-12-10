@@ -56,6 +56,23 @@ function newDocument(name = 'Documento sem título') {
   const now = new Date().toISOString();
   return { id: makeId(), name, content: '', header: '', footer: '', settings: { orientation: 'portrait', margins: 25.4, pageSize: 'A4', pageNumbers: false }, createdAt: now, updatedAt: now };
 }
+const documentTemplates = {
+  letter: { name: 'Carta', fields: ['[Seu nome e contato]', '[Cidade], [data]', '[Nome da pessoa destinatária]', 'Assunto: [escreva o assunto]', 'Prezada(o) [nome], escreva aqui o conteúdo da sua carta.', 'Atenciosamente,', '[Seu nome]'] },
+  resume: { name: 'Currículo', fields: ['[SEU NOME COMPLETO]', '[Cidade] · [telefone] · [e-mail] · [LinkedIn]', 'RESUMO PROFISSIONAL', '[Descreva sua experiência e seus principais objetivos.]', 'EXPERIÊNCIA PROFISSIONAL', '[Cargo] — [Empresa] · [período]', '[Descreva suas atividades e resultados.]', 'FORMAÇÃO', '[Curso] — [Instituição] · [ano]', 'COMPETÊNCIAS', '[Liste suas principais habilidades.]'] },
+  meeting: { name: 'Ata de reunião', fields: ['ATA DE REUNIÃO', 'Data: [dd/mm/aaaa] · Horário: [início–fim]', 'Participantes: [nomes]', 'PAUTA', '[Liste os assuntos discutidos.]', 'DECISÕES', '[Registre as decisões tomadas.]', 'PRÓXIMOS PASSOS', '[Ação] — [responsável] — [prazo]'] },
+  school: { name: 'Trabalho escolar', fields: ['[NOME DA INSTITUIÇÃO]', '[SEU NOME]', '[TÍTULO DO TRABALHO]', '[Cidade] · [ano]', 'INTRODUÇÃO', '[Apresente o tema e o objetivo do trabalho.]', 'DESENVOLVIMENTO', '[Organize aqui os tópicos da pesquisa.]', 'CONCLUSÃO', '[Resuma os principais aprendizados.]', 'REFERÊNCIAS', '[Informe as fontes consultadas.]'] }
+};
+function createTemplateHtml(template) {
+  return template.fields.map((text, index) => {
+    const isHeading = /^(RESUMO|EXPERIÊNCIA|FORMAÇÃO|COMPETÊNCIAS|PAUTA|DECISÕES|PRÓXIMOS PASSOS|INTRODUÇÃO|DESENVOLVIMENTO|CONCLUSÃO|REFERÊNCIAS|ATA DE REUNIÃO)$/.test(text);
+    const tag = isHeading ? 'h2' : 'p';
+    return `<${tag} class="template-hint" data-template-placeholder data-template-default="${escapeAttr(text)}">${escapeHtml(text)}</${tag}>`;
+  }).join('');
+}
+function createFromTemplate(templateId) {
+  const template = documentTemplates[templateId]; if (!template) return;
+  createAndOpen(template.name, createTemplateHtml(template));
+}
 function showHome() { editorView.hidden = true; homeView.hidden = false; $('#floatingMenu').hidden = true; renderRecent(); }
 async function renderRecent() {
   const docs = (await getAllDocuments()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -68,7 +85,7 @@ async function renderRecent() {
     const title = document.createElement('strong'); title.textContent = doc.name;
     const date = document.createElement('span'); date.textContent = `Editado ${formatDate(doc.updatedAt)}`;
     meta.append(title, date);
-    const count = document.createElement('span'); count.className = 'doc-wordcount'; count.textContent = `${wordCount(doc.content || '')} palavras`;
+    const count = document.createElement('span'); count.className = 'doc-wordcount'; count.textContent = `${wordCount(cleanTemplateContent(doc.content || ''))} palavras`;
     const menuWrap = document.createElement('div'); menuWrap.className = 'doc-menu-wrap';
     const menuButton = document.createElement('button'); menuButton.className = 'doc-menu-btn'; menuButton.setAttribute('aria-label', `Opções de ${doc.name}`); menuButton.textContent = '⋯';
     const menu = document.createElement('div'); menu.className = 'doc-menu'; menu.hidden = true;
@@ -86,8 +103,8 @@ async function renderRecent() {
 function formatDate(value) { return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)); }
 function wordCount(text) { return (text.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').trim().match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu) || []).length; }
 function plainText(html) { const node = document.createElement('div'); node.innerHTML = html || ''; return node.innerText || node.textContent || ''; }
-async function createAndOpen() {
-  try { if (state.dbPromise) await state.dbPromise.catch(() => {}); const doc = newDocument(); await putDocument(doc); await openDocument(doc.id); }
+async function createAndOpen(name = 'Documento sem título', content = '') {
+  try { if (state.dbPromise) await state.dbPromise.catch(() => {}); const doc = newDocument(name); doc.content = content; await putDocument(doc); await openDocument(doc.id); }
   catch (error) { console.error('Falha ao criar documento:', error); toast('Não foi possível criar o documento. Tente recarregar a página.'); }
 }
 async function openDocument(id) {
@@ -123,7 +140,7 @@ async function saveCurrent(showToast = false) {
   if (showToast) toast('Documento salvo neste dispositivo');
 }
 function updateCounts() {
-  const text = editor.innerText || ''; const words = wordCount(text); const chars = [...text].length;
+  const text = plainText(cleanTemplateContent(editor.innerHTML)); const words = wordCount(text); const chars = [...text].length;
   $('#wordCount').textContent = `${words} ${words === 1 ? 'palavra' : 'palavras'}`;
   $('#charCount').textContent = `${chars} ${chars === 1 ? 'caractere' : 'caracteres'}`;
   const availableHeight = Math.max(500, paper.clientHeight - 150); const pages = Math.max(1, Math.ceil(editor.scrollHeight / availableHeight) + editor.querySelectorAll('.manual-page-break').length);
@@ -184,10 +201,28 @@ async function runExport() {
   if (format === 'docx') { try { const blob = await createDocx(); downloadBlob(blob, `${name}.docx`); toast('Arquivo DOCX exportado'); } catch (error) { console.error(error); toast('Não foi possível gerar o DOCX'); } }
   else if (format === 'pdf') printDocument();
   else if (format === 'html') downloadBlob(new Blob([buildHtmlExport()], { type: 'text/html;charset=utf-8' }), `${name}.html`);
-  else if (format === 'txt') downloadBlob(new Blob([plainText(editor.innerHTML)], { type: 'text/plain;charset=utf-8' }), `${name}.txt`);
+  else if (format === 'txt') downloadBlob(new Blob([plainText(cleanTemplateContent(editor.innerHTML))], { type: 'text/plain;charset=utf-8' }), `${name}.txt`);
   else toast('DOC legado não é compatível com geração web. Exporte como DOCX.');
 }
-function buildHtmlExport() { return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${escapeHtml(state.current.name)}</title><body><header>${$('#pageHeader').innerHTML}</header><main>${editor.innerHTML}</main><footer>${$('#pageFooter').innerHTML}</footer></body></html>`; }
+function cleanTemplateContent(html) {
+  const container = document.createElement('div'); container.innerHTML = html || '';
+  $$('[data-template-placeholder]', container).forEach(node => {
+    const expected = node.getAttribute('data-template-default') || '';
+    const actual = (node.textContent || '').replace(/\s+/g, ' ').trim();
+    if (actual === expected.replace(/\s+/g, ' ').trim()) node.remove();
+    else { node.removeAttribute('data-template-placeholder'); node.removeAttribute('data-template-default'); node.classList.remove('template-hint'); }
+  });
+  return container.innerHTML;
+}
+function cleanEditedTemplateHints() {
+  $$('[data-template-placeholder]', editor).forEach(node => {
+    const expected = node.getAttribute('data-template-default') || '';
+    if ((node.textContent || '').replace(/\s+/g, ' ').trim() !== expected.replace(/\s+/g, ' ').trim()) {
+      node.removeAttribute('data-template-placeholder'); node.removeAttribute('data-template-default'); node.classList.remove('template-hint');
+    }
+  });
+}
+function buildHtmlExport() { return `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>${escapeHtml(state.current.name)}</title><body><header>${$('#pageHeader').innerHTML}</header><main>${cleanTemplateContent(editor.innerHTML)}</main><footer>${$('#pageFooter').innerHTML}</footer></body></html>`; }
 function downloadBlob(blob, filename) { const url = URL.createObjectURL(blob), anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function inlineRuns(node, inherited = {}) {
   if (node.nodeType === Node.TEXT_NODE) return node.nodeValue ? [new TextRun({ text: node.nodeValue, ...inherited })] : [];
@@ -224,7 +259,7 @@ async function createDocx() {
   await loadDocxLibrary();
   const marginTwips = Math.round((Number(state.current.settings?.margins) || 25.4) / 25.4 * 1440);
   const landscape = state.current.settings?.orientation === 'landscape';
-  const docx = new Document({ sections: [{ properties: { page: { size: { width: landscape ? 16838 : 11906, height: landscape ? 11906 : 16838 }, margin: { top: marginTwips, right: marginTwips, bottom: marginTwips, left: marginTwips } } }, children: htmlToDocxBlocks(editor.innerHTML) }] });
+  const docx = new Document({ sections: [{ properties: { page: { size: { width: landscape ? 16838 : 11906, height: landscape ? 11906 : 16838 }, margin: { top: marginTwips, right: marginTwips, bottom: marginTwips, left: marginTwips } } }, children: htmlToDocxBlocks(cleanTemplateContent(editor.innerHTML)) }] });
   return Packer.toBlob(docx);
 }
 async function importFile(file) {
@@ -356,7 +391,7 @@ async function restoreFonts() {
 }
 function restoreEditorFocus() { if (state.current && !editorView.hidden) editor.focus(); }
 function bindEvents() {
-  $('#createBtn').addEventListener('click', createAndOpen); $('#emptyCreateBtn').addEventListener('click', createAndOpen); $('#openBtn').addEventListener('click', () => $('#fileInput').click());
+  $('#createBtn').addEventListener('click', () => createAndOpen()); $('#emptyCreateBtn').addEventListener('click', () => createAndOpen()); $('#openBtn').addEventListener('click', () => $('#fileInput').click());
   $('#fileInput').addEventListener('change', event => { if (event.target.files[0]) importFile(event.target.files[0]); event.target.value = ''; });
   $('#backBtn').addEventListener('click', async () => { await saveCurrent(); showHome(); }); $('#saveBtn').addEventListener('click', () => saveCurrent(true));
   $('#docName').addEventListener('input', () => { setDirty(); }); $('#shareBtn').addEventListener('click', shareDocument);
@@ -365,7 +400,7 @@ function bindEvents() {
   $$('#floatingMenu button').forEach(button => button.addEventListener('click', () => menuAction(button.dataset.action)));
   $('#settingsBtn').addEventListener('click', showSettings); $('#themeToggle').addEventListener('click', () => { state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; saveSettings(); loadSettings(); });
   $('#aboutBtn').addEventListener('click', aboutDialog); $('#tutorialBtn').addEventListener('click', openTutorial); $('#dialogClose').addEventListener('click', () => $('#appDialog').close()); $('#appDialog').addEventListener('click', event => { if (event.target === $('#appDialog')) $('#appDialog').close(); });
-  editor.addEventListener('input', () => { setDirty(); updateCounts(); }); $('#pageHeader').addEventListener('input', setDirty); $('#pageFooter').addEventListener('input', setDirty);
+  editor.addEventListener('input', () => { cleanEditedTemplateHints(); setDirty(); updateCounts(); }); $$('.template-card').forEach(button => button.addEventListener('click', () => createFromTemplate(button.dataset.template))); $('#pageHeader').addEventListener('input', setDirty); $('#pageFooter').addEventListener('input', setDirty);
   [editor, $('#pageHeader'), $('#pageFooter')].forEach(node => node.addEventListener('keyup', rememberSelection)); document.addEventListener('selectionchange', rememberSelection);
   $$('.tool-btn[data-command]').forEach(button => button.addEventListener('mousedown', event => event.preventDefault()));
   $$('.tool-btn[data-command]').forEach(button => button.addEventListener('click', () => execute(button.dataset.command)));
