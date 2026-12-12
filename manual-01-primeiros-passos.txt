@@ -1,0 +1,27 @@
+WORDSpLASH 1.0 — MANUAL 1 DE 5
+PRIMEIROS PASSOS
+
+Acesse o editor neste endereço:
+https://lleonardo553.github.io/WORDSPLASH-/
+
+O WordSpLash é um editor de textos que funciona no navegador. Você pode usá-lo em computador, tablet ou celular. Abra o endereço acima em um navegador atualizado e aguarde a tela inicial carregar.
+
+TELA INICIAL
+
+• Novo documento: abre uma página em branco para escrever.
+• Abrir arquivo: importa um arquivo compatível salvo no seu dispositivo.
+• Modelos: escolha Carta, Currículo, Ata de reunião ou Trabalho escolar para começar com uma estrutura orientativa.
+• Recentes: mostra os documentos guardados pelo navegador neste dispositivo. Toque/clique em um item para abri-lo.
+• Configurações: permite escolher tema claro ou escuro, tamanho da interface e salvamento automático.
+• “?”: abre o tutorial interativo do aplicativo.
+
+CRIAR E ABRIR
+
+1. Toque ou clique em “Novo documento” ou escolha um dos modelos.
+2. Para abrir um arquivo existente, use “Abrir arquivo” e selecione-o no seletor do dispositivo.
+3. Os formatos de entrada atendidos são DOCX, HTML, HTM e TXT. DOC legado não é compatível; converta-o para DOCX usando outro editor antes de importar.
+4. Ao abrir um modelo, as frases em cinza são instruções para preencher. Se permanecerem intactas, não entram no arquivo exportado ou impresso. Se você editar uma delas, o texto editado passa a fazer parte do documento.
+
+O WordSpLash é um site, não um aplicativo Android instalado automaticamente. Para acessá-lo novamente, salve o endereço nos favoritos do navegador. Alguns navegadores permitem “Adicionar à tela inicial”; essa opção cria um atalho para o site e depende do navegador.
+
+Se a página parecer desatualizada, atualize-a. Os documentos ficam no armazenamento local do navegador usado para criá-los; eles não são sincronizados entre dispositivos ou navegadores automaticamente.

@@ -1,0 +1,36 @@
+WORDSpLASH 1.0 — MANUAL 3 DE 5
+FERRAMENTAS E RECURSOS
+
+Acesse: https://lleonardo553.github.io/WORDSPLASH-/
+
+INSERIR CONTEÚDO
+
+• ☺ Emoji: abre uma seleção de emojis. Escolha um para inseri-lo no ponto de edição.
+• Ω Símbolos: oferece caracteres especiais e símbolos Unicode.
+• ▦ Tabela: informa a quantidade de linhas e colunas e insere uma tabela editável.
+• ▧ Imagem: escolha um arquivo de imagem no dispositivo para inseri-lo no documento. Redimensionamento e formatos de imagem dependem do navegador.
+• ↵ Quebra de página: cria uma separação manual para a página seguinte.
+• Cabeçalho e rodapé: toque/clique nas áreas indicadas no alto ou no pé da folha e digite.
+
+LOCALIZAR E SUBSTITUIR
+
+1. Toque/clique na lupa ou use Ctrl+F.
+2. Digite a palavra ou expressão a localizar e use “Localizar”.
+3. Para trocar um resultado, preencha “Substituir por” e escolha “Substituir”.
+4. “Tudo” substitui as ocorrências encontradas no texto.
+
+FONTES PERSONALIZADAS
+
+Use o botão + ao lado da lista de fontes para selecionar um arquivo TTF ou OTF. Se o navegador conseguir carregá-lo, a fonte fica disponível nesta sessão e guardada no armazenamento local do navegador. A aplicação de fontes depende do suporte do dispositivo; uma fonte importada não é automaticamente instalada no sistema Android ou Windows.
+
+MODELOS
+
+A tela inicial oferece Carta, Currículo, Ata de reunião e Trabalho escolar. As frases em cinza são instruções editáveis. Instruções que ficarem exatamente como foram fornecidas são removidas da exportação e da impressão. Quando uma instrução é alterada, ela passa a ser conteúdo normal e é mantida. Apague campos que não for usar.
+
+COMPARTILHAR
+
+O botão de compartilhar tenta usar o recurso de compartilhamento de arquivos do sistema, quando disponível. O arquivo compartilhado é DOCX. Se o navegador não oferecer esse recurso, o aplicativo baixa o DOCX para você compartilhar por outro meio.
+
+RECURSOS QUE DEPENDEM DO NAVEGADOR
+
+Colar, desfazer/refazer, copiar e recortar podem usar comandos nativos do navegador e permissões do sistema. Se um comando não responder, tente selecionar o texto no editor e usar o menu contextual ou o teclado. A disponibilidade varia entre navegadores móveis e WebViews.
