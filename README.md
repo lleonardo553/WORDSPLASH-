@@ -17,13 +17,7 @@ O workflow `.github/workflows/deploy-pages.yml` publica a aplicação no GitHub 
 
 ## Manuais em TXT
 
-Cinco guias de uso estão disponíveis na raiz do projeto:
-
-- `manual-01-primeiros-passos.txt`
-- `manual-02-editor-e-formatacao.txt`
-- `manual-03-ferramentas-e-recursos.txt`
-- `manual-04-salvar-baixar-e-exportar.txt`
-- `manual-05-imprimir-e-solucoes.txt`
+Os cinco manuais de uso são distribuídos como arquivos na página de [Releases](https://github.com/lleonardo553/WORDSPLASH-/releases/tag/manuals-v1.0), separados do código-fonte do editor. Abra o release “Manuais WordSpLash 1.0” e baixe os arquivos `.txt` na seção **Assets**.
 
 ## Modelos de documento
 
