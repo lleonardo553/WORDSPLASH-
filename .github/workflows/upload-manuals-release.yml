@@ -1,0 +1,35 @@
+name: Upload manual TXT files to Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload-manuals:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the release snapshot containing the manuals
+        uses: actions/checkout@v4
+        with:
+          ref: manuals-v1.0
+      - name: Verify the five TXT files
+        run: |
+          test -f manual-01-primeiros-passos.txt
+          test -f manual-02-editor-e-formatacao.txt
+          test -f manual-03-ferramentas-e-recursos.txt
+          test -f manual-04-salvar-baixar-e-exportar.txt
+          test -f manual-05-imprimir-e-solucoes.txt
+      - name: Upload the TXT files as release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload manuals-v1.0 \
+            manual-01-primeiros-passos.txt \
+            manual-02-editor-e-formatacao.txt \
+            manual-03-ferramentas-e-recursos.txt \
+            manual-04-salvar-baixar-e-exportar.txt \
+            manual-05-imprimir-e-solucoes.txt \
+            --clobber \
+            --repo "$GITHUB_REPOSITORY"
